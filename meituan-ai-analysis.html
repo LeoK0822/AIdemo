@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>AI消费分析</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    max-width: 390px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background: #f2f2f7; /* 美团黄色系底色 */
+  }
+
+  /* 状态栏 */
+  .status-bar {
+    height: 44px;
+    background: #FFCC00;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+  }
+  .status-bar .time { font-size: 15px; font-weight: 700; color: #111; }
+  .status-bar .icons { display: flex; gap: 5px; align-items: center; font-size: 13px; color: #111; }
+
+  /* 导航栏 */
+  .nav-bar {
+    background: #FFCC00;
+    padding: 10px 16px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .nav-back {
+    font-size: 22px;
+    color: #111;
+    cursor: pointer;
+    width: 32px;
+    font-weight: 500;
+  }
+  .nav-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #111;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-title .ai-dot {
+    background: #111;
+    color: #FFCC00;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+  }
+  .nav-right { width: 32px; }
+
+  /* 页面内容 */
+  .page-content { padding: 0 0 40px; }
+
+  /* 顶部汇总条（黄色渐变） */
+  .summary-bar {
+    background: linear-gradient(180deg, #FFCC00 0%, #FFE066 100%);
+    padding: 10px 0 18px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+  }
+  .summary-bar-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .summary-bar-value {
+    font-size: 20px;
+    font-weight: 800;
+    color: #111;
+    line-height: 1.1;
+    display: block;
+    text-align: center;
+    width: 100%;
+  }
+  .summary-bar-value .unit { font-size: 12px; font-weight: 500; color: #555; }
+  .summary-bar-value.green { color: #18A84A; }
+  .summary-bar-label { font-size: 11px; color: #555; margin-top: 3px; text-align: center; }
+  .summary-bar-divider { width: 1px; height: 32px; background: rgba(0,0,0,0.12); flex-shrink: 0; }
+
+  /* 时间标注 */
+  .time-label {
+    background: #f2f2f7;
+    padding: 8px 16px;
+    font-size: 12px;
+    color: #aaa;
+    border-bottom: 1px solid #F0E8C8;
+  }
+
+  /* 通用 section 卡片 */
+  .section-card {
+    background: #fff;
+    margin-bottom: 8px;
+    padding: 18px 16px;
+  }
+
+  /* section 标题 */
+  .section-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .section-icon { font-size: 18px; line-height: 1; }
+  .section-title-text { font-size: 16px; font-weight: 700; color: #111; }
+  .section-badge {
+    margin-left: auto;
+    font-size: 11px;
+    color: #B8860B;
+    background: #FFF3C0;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+  }
+  .section-badge.green { color: #18A84A; background: #E9F8EF; }
+  .section-badge.orange { color: #FF6200; background: #FFF3E8; }
+
+  /* 自然段文字 */
+  .para {
+    font-size: 14px;
+    color: #333;
+    line-height: 1.8;
+    margin-bottom: 14px;
+  }
+  .para:last-child { margin-bottom: 0; }
+  .para strong { color: #111; font-weight: 600; }
+  .para .highlight { color: #FF6200; font-weight: 600; }
+  .para .yellow-hl { color: #B8860B; font-weight: 600; }
+  .para .green { color: #18A84A; font-weight: 600; }
+
+  /* 月付推荐卡（紧凑版） */
+  .yuepay-card {
+    background: linear-gradient(135deg, #FFFBE6, #FFF3C0);
+    border: 1.5px solid #FFCC00;
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+  .yuepay-trust {
+    font-size: 10px;
+    color: #999;
+    margin-bottom: 7px;
+    font-weight: 400;
+  }
+  .yuepay-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .yuepay-icon {
+    width: 34px;
+    height: 34px;
+    background: #FFCC00;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .yuepay-info { flex: 1; }
+  .yuepay-title { font-size: 13px; font-weight: 700; color: #111; margin-bottom: 2px; }
+  .yuepay-desc  { font-size: 11px; color: #888; line-height: 1.4; }
+  .yuepay-btn {
+    background: #FFCC00;
+    color: #111;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 14px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  /* 要点行右侧小按钮（统一黄色） */
+  .point-action {
+    flex-shrink: 0;
+    font-size: 12px;
+    color: #111;
+    background: #FFCC00;
+    border: none;
+    border-radius: 14px;
+    padding: 5px 11px;
+    cursor: pointer;
+    white-space: nowrap;
+    align-self: center;
+    font-weight: 600;
+  }
+
+  /* 要点列表 */
+  .point-list { margin: 0; }
+  .point-item {
+    display: flex;
+    gap: 10px;
+    padding: 11px 0;
+    border-bottom: 1px solid #f5f5f5;
+    align-items: flex-start;
+  }
+  .point-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .point-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #FFCC00;
+    margin-top: 7px;
+    flex-shrink: 0;
+    border: 1.5px solid #B8860B;
+  }
+  .point-dot.green  { background: #18A84A; border-color: #18A84A; }
+  .point-dot.orange { background: #FF6200; border-color: #FF6200; }
+  .point-content { flex: 1; }
+  .point-label { font-size: 14px; font-weight: 600; color: #111; margin-bottom: 2px; }
+  .point-desc  { font-size: 13px; color: #777; line-height: 1.6; }
+  .point-tag {
+    display: inline-block;
+    font-size: 11px;
+    background: #FFF3C0;
+    color: #B8860B;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-left: 4px;
+    font-weight: 500;
+  }
+  .point-tag.green { background: #E9F8EF; color: #18A84A; }
+
+  /* CTA 按钮（黄色） */
+  .cta-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #FFCC00;
+    color: #111;
+    border-radius: 10px;
+    padding: 13px 16px;
+    margin-top: 16px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(255,204,0,0.35);
+  }
+  .cta-btn .cta-right { font-size: 13px; color: #555; }
+
+  /* 消费分类条形图 */
+  .category-list { margin-top: 4px; }
+  .category-item { margin-bottom: 13px; }
+  .category-item:last-child { margin-bottom: 0; }
+  .category-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 5px;
+  }
+  .category-name { font-size: 13px; color: #333; display: flex; align-items: center; gap: 5px; }
+  .category-amount { font-size: 13px; font-weight: 600; color: #111; }
+  .category-bar-bg { height: 6px; background: #f5f5f5; border-radius: 3px; overflow: hidden; }
+  .category-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #FFCC00, #FFE066);
+  }
+  .category-bar-fill.blue   { background: linear-gradient(90deg, #3B7EFF, #64A0FF); }
+  .category-bar-fill.orange { background: linear-gradient(90deg, #FF6200, #FF9000); }
+  .category-bar-fill.green  { background: linear-gradient(90deg, #18A84A, #4CD964); }
+
+  /* 热量环形图 */
+  .health-summary { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+  .calorie-ring { position: relative; width: 80px; height: 80px; flex-shrink: 0; }
+  .calorie-ring svg { transform: rotate(-90deg); }
+  .calorie-ring-text {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%); text-align: center;
+  }
+  .calorie-ring-value { font-size: 15px; font-weight: 800; color: #B8860B; line-height: 1; }
+  .calorie-ring-unit  { font-size: 10px; color: #aaa; margin-top: 1px; }
+  .health-desc .health-title { font-size: 14px; font-weight: 600; color: #111; margin-bottom: 4px; }
+  .health-desc .health-sub   { font-size: 12px; color: #888; line-height: 1.6; }
+
+  /* 健康标签 */
+  .health-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .health-tag {
+    background: #FFF3C0; color: #B8860B;
+    font-size: 12px; padding: 5px 12px;
+    border-radius: 16px; font-weight: 500;
+  }
+  .health-tag.green  { background: #E9F8EF; color: #18A84A; }
+  .health-tag.blue   { background: #EBF1FF; color: #3B7EFF; }
+  .health-tag.orange { background: #FFF3E8; color: #FF6200; }
+
+  /* 分隔线 */
+  .inner-divider { height: 1px; background: #f5f5f5; margin: 14px 0; }
+
+  /* 轻量引流按钮（不突出） */
+  .soft-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 12px;
+    color: #bbb;
+    border: 1px solid #ebebeb;
+    border-radius: 12px;
+    padding: 3px 10px;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+
+  /* 健康引流卡片行 */
+  .health-cta-row { display: flex; gap: 8px; margin-top: 12px; }
+  .health-cta-card {
+    flex: 1;
+    border: 1px solid #f0f0f0;
+    border-radius: 10px;
+    padding: 10px 8px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    background: #fafafa;
+  }
+  .health-cta-icon  { font-size: 22px; }
+  .health-cta-title { font-size: 12px; font-weight: 600; color: #333; }
+  .health-cta-desc  { font-size: 11px; color: #aaa; text-align: center; line-height: 1.4; }
+
+  /* 标题旁行内小 tag（不可点击，纯展示） */
+  .health-tag-inline {
+    display: inline-block;
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-weight: 500;
+    vertical-align: middle;
+    margin-left: 4px;
+  }
+  .health-tag-inline.green  { background: #E9F8EF; color: #18A84A; }
+  .health-tag-inline.orange { background: #FFF3E8; color: #FF6200; }
+  .health-tag-inline.yellow { background: #FFF3C0; color: #B8860B; }
+
+  /* 健康引流卡片各自配色 */
+  .health-cta-card.card-green  { background: #F0FBF4; border-color: #B8E8C8; }
+  .health-cta-card.card-blue   { background: #EFF4FF; border-color: #C0D4FF; }
+  .health-cta-card.card-yellow { background: #FFFBE6; border-color: #FFE066; }
+
+  /* 底部安全区 */
+  .safe-area { height: 34px; background: #f2f2f7; }
+</style>
+</head>
+<body>
+
+<!-- 状态栏 -->
+<div class="status-bar">
+  <span class="time">10:58</span>
+  <div class="icons"><span>📶</span><span>🔋57</span></div>
+</div>
+
+<!-- 导航栏（美团黄） -->
+<div class="nav-bar">
+  <div class="nav-back" onclick="history.back()">‹</div>
+  <div class="nav-title">
+    <span class="ai-dot">✦ AI</span>
+    消费分析报告
+  </div>
+  <div class="nav-right"></div>
+</div>
+
+<div class="page-content">
+
+  <!-- 顶部三项汇总（黄色渐变延续导航栏） -->
+  <div class="summary-bar">
+    <div class="summary-bar-item">
+      <div class="summary-bar-value">¥863</div>
+      <div class="summary-bar-label">本月总花费</div>
+    </div>
+    <div class="summary-bar-divider"></div>
+    <div class="summary-bar-item">
+      <div class="summary-bar-value green">¥127</div>
+      <div class="summary-bar-label">🎯 可再省</div>
+    </div>
+    <div class="summary-bar-divider"></div>
+    <div class="summary-bar-item">
+      <div class="summary-bar-value">9,420<span class="unit"> 千卡</span></div>
+      <div class="summary-bar-label">摄入热量</div>
+    </div>
+  </div>
+
+  <div class="time-label">✦ AI 根据你 4月1日—4月18日 的订单生成</div>
+
+  <!-- ===== PART 1：省钱提醒 ===== -->
+  <div class="section-card">
+    <div class="section-heading">
+      <span class="section-icon">💰</span>
+      <span class="section-title-text">省钱提醒</span>
+      <span class="section-badge">最多可省 ¥127</span>
+    </div>
+
+    <p class="para">
+      你本月在美团共消费 <strong>¥863</strong>，有 <span class="yellow-hl">3 张券尚未使用</span>，最近一张 2 天后过期，用不掉就浪费了。另外 <span class="green">¥89 笔笔返奖励</span>停在账户里未领取，配合更划算的支付方式最多可少花 <span class="yellow-hl">¥127</span>。
+    </p>
+
+    <!-- 月付推荐卡（紧凑 + 信任感） -->
+    <div class="yuepay-card">
+      <div class="yuepay-trust">👥 已有 328,641 用户开通</div>
+      <div class="yuepay-main">
+        <div class="yuepay-icon">🌙</div>
+        <div class="yuepay-info">
+          <div class="yuepay-title">月付用户每单更省</div>
+          <div class="yuepay-desc">根据你的消费频率，推荐你采用月付结算，预计本月可多省 ¥89</div>
+        </div>
+        <div class="yuepay-btn" onclick="window.location.href='meituan-yuepay.html'" style="cursor:pointer;">查看方案 ›</div>
+      </div>
+    </div>
+
+    <div class="point-list">
+      <div class="point-item">
+        <div class="point-dot orange"></div>
+        <div class="point-content">
+          <div class="point-label">外卖满减券 · 满30减15 <span class="point-tag">3天后到期</span></div>
+          <div class="point-desc">今晚点外卖直接用，省 ¥15，别浪费了</div>
+        </div>
+        <div class="point-action" onclick="window.location.href='meituan-waimai.html'" style="cursor:pointer;">去点餐</div>
+      </div>
+      <div class="point-item">
+        <div class="point-dot orange"></div>
+        <div class="point-content">
+          <div class="point-label">到店通用券 · 9折优惠 <span class="point-tag">2天后到期</span></div>
+          <div class="point-desc">下次到店消费可用，最高抵 ¥23</div>
+        </div>
+        <div class="point-action" onclick="window.location.href='meituan-coupon.html'" style="cursor:pointer;">去用券</div>
+      </div>
+      <div class="point-item">
+        <div class="point-dot green"></div>
+        <div class="point-content">
+          <div class="point-label">笔笔返奖励 · ¥89 待领取</div>
+          <div class="point-desc">本月消费积累的返现奖励，一键领取到余额</div>
+        </div>
+        <div class="point-action" onclick="window.location.href='meituan-wallet.html'" style="cursor:pointer;">去领取</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PART 2：消费总结 ===== -->
+  <div class="section-card">
+    <div class="section-heading">
+      <span class="section-icon">📊</span>
+      <span class="section-title-text">消费总结</span>
+      <span class="section-badge green">共 17 笔</span>
+    </div>
+
+    <p class="para">
+      本月餐饮娱乐共花费 <strong>¥863</strong>，比上月多了 <span class="highlight">12%</span>。你最爱去的是 <strong>肯德基</strong>，本月去了 3 次；奶茶这月喝得有点多，涨了 31%，如果每周少喝一杯一个月能省 <span class="green">¥52</span>。娱乐到综属于正常水平，继续保持就好。
+    </p>
+
+    <div class="category-list">
+      <div class="category-item">
+        <div class="category-row">
+          <span class="category-name">🛵 外卖点餐</span>
+          <span class="category-amount">¥312</span>
+        </div>
+        <div class="category-bar-bg">
+          <div class="category-bar-fill" style="width:72%"></div>
+        </div>
+      </div>
+      <div class="category-item">
+        <div class="category-row">
+          <span class="category-name">🍽️ 到店餐饮</span>
+          <span class="category-amount">¥264</span>
+        </div>
+        <div class="category-bar-bg">
+          <div class="category-bar-fill" style="width:61%"></div>
+        </div>
+      </div>
+      <div class="category-item">
+        <div class="category-row">
+          <span class="category-name">🎤 娱乐到综</span>
+          <span class="category-amount">¥200</span>
+        </div>
+        <div class="category-bar-bg">
+          <div class="category-bar-fill blue" style="width:46%"></div>
+        </div>
+      </div>
+      <div class="category-item">
+        <div class="category-row">
+          <span class="category-name">🧋 奶茶饮品
+            <span style="font-size:11px;color:#FF6200;background:#FFF3E8;padding:1px 6px;border-radius:6px;font-weight:600;">↑31%</span>
+          </span>
+          <span class="category-amount">¥87</span>
+        </div>
+        <div class="category-bar-bg">
+          <div class="category-bar-fill orange" style="width:20%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align:right;margin-top:4px;">
+      <span class="soft-link">📝 去查看账单 ›</span>
+    </div>
+  </div>
+
+  <!-- ===== PART 3：健康热量 ===== -->
+  <div class="section-card">
+    <div class="section-heading">
+      <span class="section-icon">🥗</span>
+      <span class="section-title-text">健康热量</span>
+      <span class="section-badge orange">热量偏高</span>
+    </div>
+
+    <div class="health-summary">
+      <div class="calorie-ring">
+        <svg width="80" height="80" viewBox="0 0 80 80">
+          <circle cx="40" cy="40" r="32" fill="none" stroke="#F5F0D0" stroke-width="8"/>
+          <circle cx="40" cy="40" r="32" fill="none" stroke="url(#cGrad2)" stroke-width="8"
+            stroke-dasharray="201" stroke-dashoffset="50" stroke-linecap="round"/>
+          <defs>
+            <linearGradient id="cGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#FFCC00"/>
+              <stop offset="100%" stop-color="#FF9000"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="calorie-ring-text">
+          <div class="calorie-ring-value">9,420</div>
+          <div class="calorie-ring-unit">千卡/月</div>
+        </div>
+      </div>
+      <div class="health-desc">
+        <div class="health-title">本月摄入热量偏高</div>
+        <div class="health-sub">日均约 <strong>523 千卡</strong> 来自外卖和到店餐饮，高油高盐菜品占比较高，建议适当调整饮食结构。</div>
+      </div>
+    </div>
+
+    <div class="inner-divider"></div>
+
+    <p class="para">
+      这个月高热量来源主要是三块：炸鸡吃了 3 次，湘菜重口味去了 2 次，再加上 5 杯奶茶，三项合计占了本月总热量的 <span class="highlight">61%</span>。其实不用刻意节食，稍微调整一下搭配就能轻松很多。
+    </p>
+
+    <div class="point-list">
+      <div class="point-item">
+        <div class="point-dot orange"></div>
+        <div class="point-content">
+          <div class="point-label">炸鸡 · 约 1,800 千卡 <span class="health-tag-inline green">🥦 建议增加蔬菜</span></div>
+          <div class="point-desc">肯德基去了 3 次，下次配一份沙拉，油脂摄入能少不少</div>
+        </div>
+      </div>
+      <div class="point-item">
+        <div class="point-dot orange"></div>
+        <div class="point-content">
+          <div class="point-label">湘菜重口味 · 约 2,400 千卡 <span class="health-tag-inline orange">🔥 建议控制频率</span></div>
+          <div class="point-desc">高盐高辣对肠胃负担大，建议每周控制在 1 次以内</div>
+        </div>
+      </div>
+      <div class="point-item">
+        <div class="point-dot" style="background:#FFCC00;border-color:#B8860B;"></div>
+        <div class="point-content">
+          <div class="point-label">奶茶 · 约 1,500 千卡 <span class="health-tag-inline yellow">🧋 建议少糖或无糖</span></div>
+          <div class="point-desc">5 杯全糖 ≈ 3 碗米饭热量，换少糖或无糖口感差不多</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="inner-divider"></div>
+    <p style="font-size:13px;color:#888;margin-bottom:10px;">💡 吃得清淡不一定要少吃，换个方式也能很健康。</p>
+    <div class="health-cta-row">
+      <div class="health-cta-card card-green">
+        <span class="health-cta-icon">🐘</span>
+        <span class="health-cta-title">小象超市</span>
+        <span class="health-cta-desc">新鲜轻食食材送到家</span>
+      </div>
+      <div class="health-cta-card card-blue">
+        <span class="health-cta-icon">🚲</span>
+        <span class="health-cta-title">美团骑行</span>
+        <span class="health-cta-desc">骑车上下班消耗热量</span>
+      </div>
+      <div class="health-cta-card card-yellow">
+        <span class="health-cta-icon">🏋️</span>
+        <span class="health-cta-title">到店健身</span>
+        <span class="health-cta-desc">附近健身房团购优惠</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="safe-area"></div>
+
+</body>
+</html>

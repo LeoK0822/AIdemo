@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>神券</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    max-width: 390px;
+    margin: 0 auto;
+    background: #f5f5f5;
+    min-height: 100vh;
+    padding-bottom: 80px;
+  }
+
+  /* 状态栏 */
+  .status-bar {
+    height: 44px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+  }
+  .status-time { font-size: 15px; font-weight: 700; color: #111; }
+  .status-icons { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+
+  /* 导航栏 */
+  .nav-bar {
+    background: #fff;
+    padding: 8px 16px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .nav-back { font-size: 22px; color: #333; cursor: pointer; }
+  .nav-title { font-size: 17px; font-weight: 700; color: #111; }
+  .nav-more { font-size: 20px; color: #333; cursor: pointer; letter-spacing: 1px; }
+
+  /* 用户横幅 */
+  .user-banner {
+    background: #fff;
+    margin: 8px 12px;
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+  }
+  .user-left { display: flex; align-items: center; gap: 10px; }
+  .user-avatar {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #FFB347, #FF6200);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .user-name { font-size: 14px; font-weight: 600; color: #111; }
+  .user-saved { font-size: 13px; color: #888; margin-top: 1px; }
+  .user-saved span { color: #FF6200; font-weight: 700; font-size: 15px; }
+
+  /* 神膨胀横幅 */
+  .peng-banner {
+    background: linear-gradient(90deg, #FF6200 0%, #FF9000 100%);
+    border-radius: 10px;
+    margin: 8px 12px 0;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .peng-left { display: flex; align-items: center; gap: 8px; }
+  .peng-tag {
+    background: rgba(255,255,255,0.25);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 5px;
+    border: 1px solid rgba(255,255,255,0.4);
+  }
+  .peng-brand {
+    background: #fff;
+    color: #FF6200;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .peng-text { font-size: 14px; font-weight: 700; color: #fff; }
+  .peng-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .peng-amount {
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+  .peng-btn {
+    background: #FFCC00;
+    color: #111;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 16px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  /* 分区标题 */
+  .section-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 14px 10px;
+  }
+  .section-title { font-size: 16px; font-weight: 800; color: #111; }
+  .section-right { font-size: 13px; color: #FF6200; }
+
+  /* 我的神券横滑 */
+  .my-coupons-wrap {
+    background: #fff;
+    margin: 8px 0 0;
+    padding-bottom: 14px;
+  }
+  .my-coupons-scroll {
+    display: flex;
+    gap: 10px;
+    padding: 0 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .my-coupons-scroll::-webkit-scrollbar { display: none; }
+
+  .coupon-card {
+    flex-shrink: 0;
+    width: 110px;
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid #f0f0f0;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+    position: relative;
+  }
+  .coupon-card-top {
+    background: linear-gradient(135deg, #FF6200, #FF9000);
+    padding: 8px 10px 10px;
+    position: relative;
+  }
+  .coupon-card-top.yellow {
+    background: linear-gradient(135deg, #FFCC00, #FFB300);
+  }
+  .coupon-pkg-tag {
+    background: rgba(255,255,255,0.25);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 3px;
+    display: inline-block;
+    margin-bottom: 4px;
+  }
+  .coupon-pkg-tag.yellow-tag {
+    background: rgba(0,0,0,0.1);
+    color: #fff;
+  }
+  .coupon-pkg-count {
+    font-size: 9px;
+    color: rgba(255,255,255,0.85);
+    margin-left: 3px;
+  }
+  .coupon-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    line-height: 1.3;
+    margin-bottom: 4px;
+  }
+  .coupon-amount-big {
+    font-size: 26px;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1;
+  }
+  .coupon-amount-big .sym { font-size: 14px; font-weight: 700; }
+  .coupon-condition {
+    font-size: 10px;
+    color: rgba(255,255,255,0.85);
+    margin-top: 2px;
+  }
+  .coupon-card-bottom {
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .coupon-use-btn {
+    width: 100%;
+    background: linear-gradient(90deg, #FF6200, #FF9000);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    border: none;
+    border-radius: 12px;
+    padding: 5px 0;
+    cursor: pointer;
+    text-align: center;
+  }
+  .coupon-use-btn.yellow-btn {
+    background: #FFCC00;
+    color: #111;
+  }
+  .coupon-expire {
+    font-size: 10px;
+    color: #bbb;
+  }
+  /* 已使用水印 */
+  .coupon-used-stamp {
+    position: absolute;
+    top: 8px; right: 8px;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.7);
+    transform: rotate(15deg);
+  }
+
+  /* 黑金会员提示 */
+  .vip-hint {
+    margin: 10px 14px 0;
+    background: #FFF8E8;
+    border-radius: 8px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #B8860B;
+  }
+
+  /* 神券包 */
+  .pkg-section {
+    background: #fff;
+    margin: 8px 0 0;
+  }
+  .pkg-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 14px 4px;
+  }
+  .pkg-title { font-size: 16px; font-weight: 800; color: #111; }
+  .pkg-sub { font-size: 12px; color: #aaa; margin-left: 6px; }
+  .pkg-more { font-size: 13px; color: #FF6200; }
+
+  .pkg-scroll {
+    display: flex;
+    gap: 10px;
+    padding: 10px 14px 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pkg-scroll::-webkit-scrollbar { display: none; }
+
+  .pkg-card {
+    flex-shrink: 0;
+    width: 130px;
+    background: linear-gradient(160deg, #FF6200, #FF4500);
+    border-radius: 12px;
+    padding: 12px 12px 10px;
+    position: relative;
+    overflow: hidden;
+  }
+  .pkg-card::after {
+    content: '';
+    position: absolute;
+    top: -20px; right: -20px;
+    width: 70px; height: 70px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 50%;
+  }
+  .pkg-merchant-tag {
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 3px;
+    display: inline-block;
+    margin-bottom: 6px;
+  }
+  .pkg-amount-row {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    margin-bottom: 2px;
+  }
+  .pkg-amount { font-size: 22px; font-weight: 800; color: #fff; line-height: 1; }
+  .pkg-sym { font-size: 13px; font-weight: 700; color: #fff; }
+  .pkg-x { font-size: 13px; color: rgba(255,255,255,0.8); }
+  .pkg-count { font-size: 22px; font-weight: 800; color: #fff; line-height: 1; }
+  .pkg-count-unit { font-size: 13px; color: rgba(255,255,255,0.8); }
+  .pkg-condition { font-size: 10px; color: rgba(255,255,255,0.8); margin-bottom: 8px; }
+  .pkg-free-btn {
+    background: rgba(255,255,255,0.22);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid rgba(255,255,255,0.4);
+    border-radius: 10px;
+    padding: 4px 10px;
+    cursor: pointer;
+    display: inline-block;
+    margin-bottom: 8px;
+  }
+  .pkg-price-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pkg-price-new { font-size: 14px; font-weight: 800; color: #fff; }
+  .pkg-price-old { font-size: 11px; color: rgba(255,255,255,0.6); text-decoration: line-through; }
+  .pkg-buy-btn {
+    background: #FFCC00;
+    color: #111;
+    font-size: 12px;
+    font-weight: 700;
+    border: none;
+    border-radius: 12px;
+    padding: 5px 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .pkg-per { font-size: 10px; color: rgba(255,255,255,0.7); }
+
+  /* 适用范围 */
+  .scope-row {
+    padding: 10px 14px 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .scope-label { font-size: 13px; font-weight: 600; color: #111; }
+  .scope-hint { font-size: 12px; color: #aaa; }
+  .scope-icons { display: flex; gap: 6px; align-items: center; }
+  .scope-icon { font-size: 18px; }
+  .scope-more { font-size: 12px; color: #aaa; }
+  .scope-link { font-size: 11px; color: #aaa; padding: 6px 14px 10px; }
+  .scope-link a { color: #FF6200; text-decoration: none; }
+
+  /* 签到领神券 */
+  .checkin-section {
+    background: #fff;
+    margin: 8px 0 0;
+    padding: 14px 14px 16px;
+  }
+  .checkin-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .checkin-title { font-size: 16px; font-weight: 800; color: #111; }
+  .checkin-sub { font-size: 12px; color: #aaa; margin-left: 6px; }
+  .checkin-remind {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: #aaa;
+  }
+  .checkin-grid {
+    display: flex;
+    gap: 6px;
+  }
+  .checkin-day {
+    flex: 1;
+    background: #f8f8f8;
+    border-radius: 10px;
+    padding: 8px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    position: relative;
+  }
+  .checkin-day.active {
+    background: linear-gradient(160deg, #FF6200, #FF9000);
+  }
+  .checkin-day.today {
+    background: linear-gradient(160deg, #FF6200, #FF9000);
+    box-shadow: 0 2px 8px rgba(255,98,0,0.3);
+  }
+  .checkin-max {
+    font-size: 9px;
+    color: #FF6200;
+    font-weight: 600;
+  }
+  .checkin-max.white { color: rgba(255,255,255,0.9); }
+  .checkin-amount {
+    font-size: 13px;
+    font-weight: 800;
+    color: #FF6200;
+  }
+  .checkin-amount.white { color: #fff; }
+  .checkin-label {
+    font-size: 9px;
+    color: #aaa;
+  }
+  .checkin-label.white { color: rgba(255,255,255,0.85); }
+  .checkin-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.7);
+  }
+
+  /* 底部Tab */
+  .tab-bar {
+    position: fixed;
+    bottom: 0;
+    left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 390px;
+    background: #fff;
+    border-top: 1px solid #eee;
+    display: flex;
+    padding: 6px 0 20px;
+    z-index: 100;
+  }
+  .tab-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 10px;
+    color: #aaa;
+    cursor: pointer;
+    position: relative;
+  }
+  .tab-item.active { color: #FF6200; }
+  .tab-icon { font-size: 22px; line-height: 1.2; }
+
+  /* 中间5折按钮 */
+  .tab-center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 0;
+    cursor: pointer;
+    margin-top: -16px;
+  }
+  .tab-center-btn {
+    width: 52px; height: 52px;
+    background: linear-gradient(135deg, #FF6200, #FF9000);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    font-weight: 800;
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(255,98,0,0.4);
+  }
+  .tab-center-label { font-size: 10px; color: #aaa; margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<!-- 状态栏 -->
+<div class="status-bar">
+  <span class="status-time">5:09</span>
+  <div class="status-icons"><span>🔕</span><span>📶</span><span>📶</span><span>🔋51</span></div>
+</div>
+
+<!-- 导航栏 -->
+<div class="nav-bar">
+  <span class="nav-back" onclick="history.back()">‹</span>
+  <span class="nav-title">神券</span>
+  <span class="nav-more">···</span>
+</div>
+
+<!-- 用户横幅 -->
+<div class="user-banner">
+  <div class="user-left">
+    <div class="user-avatar">🐰</div>
+    <div>
+      <div class="user-name">举嘴就给…</div>
+      <div class="user-saved">累计已省 <span>717</span> 元</div>
+    </div>
+  </div>
+</div>
+
+<!-- 神膨胀横幅 -->
+<div class="peng-banner">
+  <div class="peng-left">
+    <span class="peng-tag">神膨胀</span>
+    <span class="peng-brand">品牌日</span>
+    <span class="peng-text">精选正餐</span>
+  </div>
+  <div class="peng-right">
+    <span class="peng-amount">¥25</span>
+    <span class="peng-btn">立即膨胀 ›</span>
+  </div>
+</div>
+
+<!-- 我的神券 -->
+<div class="my-coupons-wrap">
+  <div class="section-title-row">
+    <span class="section-title">我的神券</span>
+    <span class="section-right">可用 27 张 ›</span>
+  </div>
+  <div class="my-coupons-scroll">
+
+    <!-- 券1：吃喝玩乐神券 ¥5 -->
+    <div class="coupon-card">
+      <div class="coupon-card-top">
+        <div>
+          <span class="coupon-pkg-tag">神券包</span>
+          <span class="coupon-pkg-count">17张券</span>
+        </div>
+        <div class="coupon-name">吃喝玩乐神券</div>
+        <div class="coupon-amount-big"><span class="sym">¥</span>5</div>
+        <div class="coupon-condition">无门槛</div>
+      </div>
+      <div class="coupon-card-bottom">
+        <div class="coupon-use-btn">最高至20</div>
+        <div class="coupon-expire">5.3日到期</div>
+      </div>
+    </div>
+
+    <!-- 券2：吃喝玩乐神券 ¥3 -->
+    <div class="coupon-card">
+      <div class="coupon-card-top">
+        <div>
+          <span class="coupon-pkg-tag">神券包</span>
+          <span class="coupon-pkg-count">9张券</span>
+        </div>
+        <div class="coupon-name">吃喝玩乐神券</div>
+        <div class="coupon-amount-big"><span class="sym">¥</span>3</div>
+        <div class="coupon-condition">无门槛</div>
+      </div>
+      <div class="coupon-card-bottom">
+        <div class="coupon-use-btn">最高至20</div>
+        <div class="coupon-expire">5.2日到期</div>
+      </div>
+    </div>
+
+    <!-- 券3：外卖神券 ¥6（已使用/去使用） -->
+    <div class="coupon-card">
+      <div class="coupon-card-top yellow">
+        <div class="coupon-used-stamp">已领取</div>
+        <div>
+          <span class="coupon-pkg-tag yellow-tag">神券包</span>
+        </div>
+        <div class="coupon-name">外卖神券-膨…</div>
+        <div class="coupon-amount-big"><span class="sym">¥</span>6</div>
+        <div class="coupon-condition">满20可用</div>
+      </div>
+      <div class="coupon-card-bottom">
+        <div class="coupon-use-btn yellow-btn">去使用</div>
+        <div class="coupon-expire">5.2日到期</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 黑金会员提示 -->
+  <div class="vip-hint">
+    🦁 黑金会员 神券包膨胀随机加赠 <strong>18元</strong> 外卖神券
+  </div>
+</div>
+
+<!-- 神券包 -->
+<div class="pkg-section">
+  <div class="pkg-header">
+    <div style="display:flex;align-items:baseline;gap:4px;">
+      <span class="pkg-title">神券包</span>
+      <span class="pkg-sub">31天内有效 | 膨胀后门槛随机</span>
+    </div>
+    <span class="pkg-more">更多 ›</span>
+  </div>
+
+  <div class="pkg-scroll">
+    <!-- 包1 -->
+    <div class="pkg-card">
+      <div class="pkg-merchant-tag">神券商家专享</div>
+      <div class="pkg-amount-row">
+        <span class="pkg-sym">¥</span>
+        <span class="pkg-amount">5</span>
+        <span class="pkg-x">×</span>
+        <span class="pkg-count">6</span>
+        <span class="pkg-count-unit">张</span>
+      </div>
+      <div class="pkg-condition">无门槛</div>
+      <div class="pkg-free-btn">可免费膨胀</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div class="pkg-price-row">
+            <span class="pkg-price-new">¥18</span>
+            <span class="pkg-price-old">¥30</span>
+          </div>
+          <div class="pkg-per">3元/张</div>
+        </div>
+        <button class="pkg-buy-btn">购买</button>
+      </div>
+    </div>
+
+    <!-- 包2 -->
+    <div class="pkg-card">
+      <div class="pkg-merchant-tag">神券商家专享</div>
+      <div class="pkg-amount-row">
+        <span class="pkg-sym">¥</span>
+        <span class="pkg-amount">5</span>
+        <span class="pkg-x">×</span>
+        <span class="pkg-count">12</span>
+        <span class="pkg-count-unit">张</span>
+      </div>
+      <div class="pkg-condition">无门槛</div>
+      <div class="pkg-free-btn">可免费膨胀</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div class="pkg-price-row">
+            <span class="pkg-price-new">¥36</span>
+            <span class="pkg-price-old">¥60</span>
+          </div>
+          <div class="pkg-per">3元/张</div>
+        </div>
+        <button class="pkg-buy-btn">购买</button>
+      </div>
+    </div>
+
+    <!-- 包3 -->
+    <div class="pkg-card">
+      <div class="pkg-merchant-tag">神券商家专享</div>
+      <div class="pkg-amount-row">
+        <span class="pkg-sym">¥</span>
+        <span class="pkg-amount">5</span>
+        <span class="pkg-x">×</span>
+        <span class="pkg-count">20</span>
+        <span class="pkg-count-unit">张</span>
+      </div>
+      <div class="pkg-condition">无门槛</div>
+      <div class="pkg-free-btn">可免费膨胀</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div class="pkg-price-row">
+            <span class="pkg-price-new">¥60</span>
+            <span class="pkg-price-old">¥100</span>
+          </div>
+          <div class="pkg-per">3元/张</div>
+        </div>
+        <button class="pkg-buy-btn">购买</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 适用范围 -->
+  <div class="scope-row">
+    <span class="scope-label">吃喝玩乐都能用</span>
+    <span class="scope-hint">ⓘ</span>
+    <div class="scope-icons">
+      <span class="scope-icon">🍜</span>
+      <span class="scope-icon">🛒</span>
+      <span class="scope-icon">🎬</span>
+      <span class="scope-icon">🏃</span>
+      <span class="scope-icon">💄</span>
+    </div>
+    <span class="scope-more">全部 ›</span>
+  </div>
+  <div class="scope-link">查看 <a href="#">《神券包服务协议》</a> 及 <a href="#">《规则》</a></div>
+</div>
+
+<!-- 签到领神券 -->
+<div class="checkin-section">
+  <div class="checkin-header">
+    <div>
+      <span class="checkin-title">签到领神券</span>
+      <span class="checkin-sub">本周期3.3-4.20 规则 ⓘ</span>
+    </div>
+    <div class="checkin-remind">
+      提醒我
+      <div style="width:32px;height:18px;background:#e0e0e0;border-radius:9px;position:relative;">
+        <div style="width:14px;height:14px;background:#fff;border-radius:50%;position:absolute;top:2px;left:2px;box-shadow:0 1px 3px rgba(0,0,0,0.2);"></div>
+      </div>
+    </div>
+  </div>
+  <div class="checkin-grid">
+    <div class="checkin-day active">
+      <span class="checkin-max white">最高</span>
+      <span class="checkin-amount white">¥10</span>
+      <span class="checkin-label white">随机</span>
+    </div>
+    <div class="checkin-day">
+      <span class="checkin-max">加送</span>
+      <div class="checkin-dot"></div>
+      <span class="checkin-label">随机</span>
+    </div>
+    <div class="checkin-day">
+      <div class="checkin-dot" style="background:#ddd;"></div>
+      <span class="checkin-label">随机</span>
+    </div>
+    <div class="checkin-day">
+      <div class="checkin-dot" style="background:#ddd;"></div>
+      <span class="checkin-label">随机</span>
+    </div>
+    <div class="checkin-day">
+      <div class="checkin-dot" style="background:#ddd;"></div>
+      <span class="checkin-label">随机</span>
+    </div>
+    <div class-item">
+      <div class="checkin-dot" style="background:#ddd;"></div>
+      <span class="checkin-label">随机</span>
+    </div>
+    <div class="checkin-day">
+      <div class="checkin-dot" style="background:#ddd;"></div>
+      <span class="checkin-label">随机</span>
+    </div>
+    <div class="checkin-day">
+      <div class="checkin-dot" style="background:#ddd;"></div>
+      <span class="checkin-label">随机</span>
+    </div>
+    <div class="checkin-day">
+      <div class="checkin-dot" style="background:#ddd;"></div>
+      <span class="checkin-label">随机</span>
+    </div>
+  </div>
+</div>
+
+<div class="page-bottom"></div>
+
+<!-- 底部Tab -->
+<div class="tab-bar">
+  <div class="tab-item">
+    <span class="tab-icon">🛵</span>
+    <span>外卖</span>
+  </div>
+  <div class="tab-item active">
+    <span class="tab-icon">🎫</span>
+    <span>神券</span>
+  </div>
+  <div class="tab-item tab-center">
+    <div class="tab-center-btn">5折</div>
+  </div>
+  <div class="tab-item">
+    <span class="tab-icon">📋</span>
+    <span>订单</span>
+  </div>
+  <div class="tab-item">
+    <span class="tab-icon">👤</span>
+    <span>我的</span>
+  </div>
+</div>
+
+</body>
+</html>
